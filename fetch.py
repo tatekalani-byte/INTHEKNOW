@@ -83,7 +83,7 @@ def quotes_from(text: str):
     out = []
     for m in QUOTE_RE.finditer(text):
         quote = (m.group(1) or m.group(3) or "").strip()
-        speaker = (m.group(2) or m.group(4) or "").strip()
+        speaker = (m.group(2) or m.group(4) or "").strip().rstrip(".,")
         if not quote or not speaker or speaker.split()[0] in BAD_SPEAKERS:
             continue
         if not quote.endswith((".", "!", "?")):
@@ -139,7 +139,7 @@ def fetch(src, keywords):
                 item["video_id"] = vid
         item["_quotes"] = quotes_from(full) if src["type"] in ("news", "article") else []
         items.append(item)
-        if len(items) >= src.get("limit", DEFAULT_LIMIT):
+        if len(items) >= src.get("limit", 4 if src["type"] == "video" else DEFAULT_LIMIT):
             break
     return src, items, ""
 
