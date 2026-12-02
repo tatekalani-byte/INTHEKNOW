@@ -8,6 +8,7 @@ import datetime as dt
 import hashlib
 import html
 import json
+import os
 import re
 import sys
 import time
@@ -92,7 +93,57 @@ def quotes_from(text: str):
     return out[:3]
 
 
+_REDDIT_TOKEN = None
+
+
+def reddit_token():
+    """App-only OAuth token from REDDIT_CLIENT_ID / REDDIT_CLIENT_SECRET (GitHub secrets)."""
+    global _REDDIT_TOKEN
+    if _REDDIT_TOKEN is None:
+        cid, secret = os.environ.get("REDDIT_CLIENT_ID"), os.environ.get("REDDIT_CLIENT_SECRET")
+        _REDDIT_TOKEN = ""
+        if cid and secret:
+            r = requests.post("https://www.reddit.com/api/v1/access_token", auth=(cid, secret),
+                              data={"grant_type": "client_credentials"}, headers={"User-Agent": REDDIT_UA}, timeout=20)
+            r.raise_for_status()
+            _REDDIT_TOKEN = r.json().get("access_token", "")
+    return _REDDIT_TOKEN
+
+
+REDDIT_UA = "python:aitribe-wire:1.0 (private reading feed)"
+
+
+def fetch_reddit(src):
+    token = reddit_token()
+    if not token:
+        return src, [], "Reddit keys not set (add REDDIT_CLIENT_ID and REDDIT_CLIENT_SECRET repo secrets)"
+    r = requests.get(f"https://oauth.reddit.com/r/{src['reddit']}/top", params={"t": "day", "limit": src.get("limit", 6)},
+                     headers={"Authorization": f"bearer {token}", "User-Agent": REDDIT_UA}, timeout=20)
+    r.raise_for_status()
+    items = []
+    for child in r.json().get("data", {}).get("children", []):
+        d = child.get("data", {})
+        if d.get("stickied") or d.get("over_18"):
+            continue
+        link = "https://www.reddit.com" + d.get("permalink", "")
+        title = clean(d.get("title", ""))
+        text = clean(d.get("selftext", ""))
+        meta = f"{d.get('score', 0)} upvotes, {d.get('num_comments', 0)} comments"
+        items.append({
+            "id": "i" + sid(link + title), "type": "social", "source": src["name"], "title": title[:300],
+            "url": link, "author": "u/" + d.get("author", ""),
+            "date": dt.datetime.fromtimestamp(d.get("created_utc", time.time()), dt.timezone.utc).isoformat(timespec="seconds"),
+            "summary": (meta + ". " + text[:240]).strip(), "excerpt": text[:1200], "_quotes": [],
+        })
+    return src, items, ""
+
+
 def fetch(src, keywords):
+    if src.get("reddit"):
+        try:
+            return fetch_reddit(src)
+        except Exception as e:  # noqa: BLE001
+            return src, [], f"{type(e).__name__}: {str(e)[:120]}"
     url = src.get("url") or f"https://www.youtube.com/feeds/videos.xml?channel_id={src['youtube']}"
     try:
         r = requests.get(url, headers={"User-Agent": UA}, timeout=25)

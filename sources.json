@@ -418,38 +418,38 @@
     {
       "name": "r/artificial",
       "type": "social",
-      "url": "https://www.reddit.com/r/artificial/top/.rss?t=day",
-      "limit": 6
+      "limit": 6,
+      "reddit": "artificial"
     },
     {
       "name": "r/OpenAI",
       "type": "social",
-      "url": "https://www.reddit.com/r/OpenAI/top/.rss?t=day",
-      "limit": 6
+      "limit": 6,
+      "reddit": "OpenAI"
     },
     {
       "name": "r/ClaudeAI",
       "type": "social",
-      "url": "https://www.reddit.com/r/ClaudeAI/top/.rss?t=day",
-      "limit": 6
+      "limit": 6,
+      "reddit": "ClaudeAI"
     },
     {
       "name": "r/LocalLLaMA",
       "type": "social",
-      "url": "https://www.reddit.com/r/LocalLLaMA/top/.rss?t=day",
-      "limit": 6
+      "limit": 6,
+      "reddit": "LocalLLaMA"
     },
     {
       "name": "r/singularity",
       "type": "social",
-      "url": "https://www.reddit.com/r/singularity/top/.rss?t=day",
-      "limit": 6
+      "limit": 6,
+      "reddit": "singularity"
     },
     {
       "name": "r/MachineLearning",
       "type": "social",
-      "url": "https://www.reddit.com/r/MachineLearning/top/.rss?t=day",
-      "limit": 6
+      "limit": 6,
+      "reddit": "MachineLearning"
     },
     {
       "name": "Simon Willison (Bluesky)",
