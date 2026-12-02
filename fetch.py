@@ -168,6 +168,8 @@ def main():
     qcut = (NOW - dt.timedelta(days=QUOTE_DAYS)).isoformat()
     by_url = {}
     for it in prev.get("items", []) + fresh:  # fresh wins
+        if it.get("via"):  # one-off search results from the first hand-built feed
+            continue
         if it.get("date") and it["date"] < cutoff:
             continue
         if not it.get("date"):
