@@ -138,6 +138,22 @@ def fetch_reddit(src):
     return src, items, ""
 
 
+def get_with_retry(url, tries=3):
+    """GET a feed, retrying brief outages (5xx, 429, timeouts) that hit whole hosts like YouTube at once."""
+    for n in range(tries):
+        try:
+            r = requests.get(url, headers={"User-Agent": UA}, timeout=25)
+            if r.status_code in (429, 500, 502, 503, 504) and n < tries - 1:
+                time.sleep(4 * (n + 1))
+                continue
+            r.raise_for_status()
+            return r
+        except (requests.Timeout, requests.ConnectionError):
+            if n == tries - 1:
+                raise
+            time.sleep(4 * (n + 1))
+
+
 def fetch(src, keywords):
     if src.get("reddit"):
         try:
@@ -146,8 +162,7 @@ def fetch(src, keywords):
             return src, [], f"{type(e).__name__}: {str(e)[:120]}"
     url = src.get("url") or f"https://www.youtube.com/feeds/videos.xml?channel_id={src['youtube']}"
     try:
-        r = requests.get(url, headers={"User-Agent": UA}, timeout=25)
-        r.raise_for_status()
+        r = get_with_retry(url)
         feed = feedparser.parse(r.content)
     except Exception as e:  # noqa: BLE001
         return src, [], f"{type(e).__name__}: {str(e)[:120]}"
